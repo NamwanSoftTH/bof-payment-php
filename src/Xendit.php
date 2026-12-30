@@ -28,6 +28,7 @@ class Xendit
     }
     private function updateClient(): void
     {
+        $headers = [];
         if ($this->walletId !== null) {
             $headers['for-user-id'] = $this->walletId;
         }
@@ -37,7 +38,7 @@ class Xendit
         $this->client = new Client([
             'base_uri' => rtrim($this->Url, '/') . '/',
             'timeout'  => 15,
-            'headers'  => [
+            'headers'  => $headers + [
                 'Authorization'   => $this->Auth,
                 'Accept'          => 'application/json',
                 'Accept-Language' => 'th',
