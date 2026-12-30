@@ -52,6 +52,17 @@ class Xendit
         $this->updateClient();
         return $this;
     }
+    /**
+     * walletId เป็นค่าว่าง = ร้านยังไม่ได้ตั้งค่ากระเป๋า ให้ตอบ error แทนการยิงไป Xendit
+     * (ห้ามตัด for-user-id ทิ้งเฉย ๆ เพราะเงินจะเข้าบัญชีหลัก) ส่วน null = ตั้งใจใช้บัญชีหลัก
+     */
+    private function walletError(): ?array
+    {
+        if ($this->walletId === null || trim($this->walletId) !== '') {
+            return null;
+        }
+        return ['status' => false, 'statusCode' => 400, 'message' => 'walletId is empty', 'error' => null];
+    }
     public function setUrlHook(?string $UrlHook): self
     {
         $this->UrlHook = $UrlHook;
@@ -64,6 +75,9 @@ class Xendit
      */
     public function balance()
     {
+        if ($error = $this->walletError()) {
+            return $error;
+        }
         try {
             $response = $this->client->get('balance');
             return [
@@ -88,6 +102,9 @@ class Xendit
      */
     public function transactions(?string $txnId = null)
     {
+        if ($error = $this->walletError()) {
+            return $error;
+        }
         try {
             $response = $this->client->get('transactions' . ($txnId ? '/' . $txnId : ''));
             return [
@@ -112,6 +129,9 @@ class Xendit
      */
     public function createPayment(string $refId, float $amount, string $channelType = 'Qr', string $channelCode = 'PROMPTPAY', ?int $timeOut = null, array $metadata = [], array $assets = [])
     {
+        if ($error = $this->walletError()) {
+            return $error;
+        }
         if ($timeOut) {
             $Day = new \DateTime("NOW +" . $timeOut . " minutes", new \DateTimeZone('GMT+0'));
             $assets['expires_at'] = $Day->format(DATE_ATOM);
@@ -153,6 +173,9 @@ class Xendit
      */
     public function getPayment(string $txnId)
     {
+        if ($error = $this->walletError()) {
+            return $error;
+        }
         try {
             $response = $this->client->get('v3/payment_requests/' . $txnId);
             return [
@@ -177,6 +200,9 @@ class Xendit
      */
     public function cancelPayment(string $txnId)
     {
+        if ($error = $this->walletError()) {
+            return $error;
+        }
         try {
             $response = $this->client->post('v3/payment_requests/' . $txnId . '/cancel');
             return [
@@ -285,6 +311,9 @@ class Xendit
      */
     public function getPayout(string $payoutId)
     {
+        if ($error = $this->walletError()) {
+            return $error;
+        }
         try {
             $response = $this->client->get('v3/payouts/' . $payoutId, [
                 'headers' => [
@@ -315,6 +344,9 @@ class Xendit
      */
     public function cancelPayout(string $payoutId)
     {
+        if ($error = $this->walletError()) {
+            return $error;
+        }
         try {
             $response = $this->client->post('v3/payouts/' . $payoutId . '/cancel', [
                 'headers' => [
